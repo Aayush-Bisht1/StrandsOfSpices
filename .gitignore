@@ -1,0 +1,59 @@
+# ── Python (backend) ──────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.installed.cfg
+.eggs/
+lib/
+lib64/
+*.egg
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ── React / Node (frontend) ───────────────────
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.eslintcache
+
+# ── Terraform ─────────────────────────────────
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.tfstate.lock.info
+.terraformrc
+terraform.rc
+crash.log
+crash.*.log
+
+# ── Environment / secrets ─────────────────────
+.env
+.env.*
+!.env.example
+
+# ── OS / editor ───────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~   
