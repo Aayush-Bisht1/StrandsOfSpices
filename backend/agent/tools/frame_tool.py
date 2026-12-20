@@ -27,8 +27,39 @@ def extract_cue_frames(bucket: str, video_key: str, recipe_id: str, cues_json: s
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    thumb_key = f"frames/{recipe_id}/thumbnail.jpg"
-    s3.upload_file(str(thumb_local), bucket, thumb_key, ExtraArgs={"ContentType": "image/jpeg"})
+    thumb_key = f"frames/{recipe_id}/thumbnail.jpg"    
+    # Preserve custom/frontend-uploaded thumbnail if it already exists in S3
+    has_thumb = False
+    try:
+        s3.head_object(Bucket=bucket, Key=thumb_key)
+        has_thumb = True
+    except Exception:
+        has_thumb = False
+
+    if not has_thumb:
+        # Probe duration and extract cover frame at ~85% (finished dish shot)
+        probe = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", str(local_video),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        try:
+            dur = float(probe.stdout.strip())
+        except ValueError:
+            dur = 10.0
+        thumb_ts = max(1.0, min(dur - 1.5, dur * 0.85)) if dur > 4.0 else 1.0
+
+        thumb_local = work_dir / "thumb.jpg"
+        subprocess.run(
+            ["ffmpeg", "-y", "-ss", f"{thumb_ts:.2f}", "-i", str(local_video), "-frames:v", "1", "-q:v", "3", str(thumb_local)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        s3.upload_file(str(thumb_local), bucket, thumb_key, ExtraArgs={"ContentType": "image/jpeg"})
 
     offsets = [-1.0, 0.0, 1.5]
     for cue in cues:

@@ -40,8 +40,10 @@ export default function UploadModal({ isOpen, onClose, token, username, onUpload
     vid.onloadedmetadata = () => {
       const isPortrait = vid.videoHeight > vid.videoWidth;
       setAspectRatio(isPortrait ? "portrait" : "landscape");
-      setDurationLabel(formatSec(vid.duration || 0));
-      vid.currentTime = Math.min(1.5, (vid.duration || 2) * 0.25);
+      const dur = Number(vid.duration || 0);
+      setDurationLabel(formatSec(dur));
+      // Jump to ~85% of the video where cooking videos typically show the finished dish
+      vid.currentTime = dur > 4 ? Math.min(dur - 1.5, dur * 0.85) : Math.max(0.5, dur * 0.5);
     };
 
     vid.onseeked = () => {
@@ -144,6 +146,7 @@ export default function UploadModal({ isOpen, onClose, token, username, onUpload
     try {
       setStage("uploading");
       setProgress(0);
+      const thumbToUpload = customThumb || autoThumb;
       const { recipe_id, upload_url, thumbnail_upload_url } = await apiClient.getUploadUrl(
         {
           title: title.trim(),
@@ -153,13 +156,13 @@ export default function UploadModal({ isOpen, onClose, token, username, onUpload
           aspect_ratio: aspectRatio,
           duration: durationLabel !== "00:00" ? durationLabel : aspectRatio === "portrait" ? "00:45" : "03:15",
           content_type: file.type || "video/mp4",
-          thumbnail_content_type: customThumb ? "image/jpeg" : null,
+          thumbnail_content_type: thumbToUpload ? "image/jpeg" : null,
         },
         token
       );
       await apiClient.uploadToS3(upload_url, file, setProgress);
-      if (thumbnail_upload_url && customThumb) {
-        const thumbBlob = await fetch(customThumb).then((r) => r.blob());
+      if (thumbnail_upload_url && thumbToUpload) {
+        const thumbBlob = await fetch(thumbToUpload).then((r) => r.blob());
         await apiClient.uploadToS3(thumbnail_upload_url, thumbBlob);
       }
       setStage("queuing");
